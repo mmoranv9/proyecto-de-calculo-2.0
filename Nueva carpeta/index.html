@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Movilidad estudiantil hacia UNEMI</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      color: #2c3e50;
+    }
+    .background {
+      background: url('https://www.unemi.edu.ec/wp-content/uploads/2018/03/crai_unemi-1.jpg');
+      background-size: cover;
+      height: 60vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-shadow: 2px 2px 5px #000;
+    }
+
+    .background h1 {
+      font-size: 40px;
+      margin: 0;
+    }
+
+    .background p {
+      font-size: 18px;
+      max-width: 700px;
+      margin-top: 10px;
+    }
+
+    .blue-section {
+      background-color: #add8e6;
+      padding: 40px 20px;
+    }
+
+    .section {
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 20px;
+      background-color: white;
+      border-radius: 15px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    }
+
+    .section h2 {
+      color: #00695c;
+      margin-bottom: 15px;
+    }
+
+    ul {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    ul li {
+      background-color: #ecf0f1;
+      margin: 8px 0;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: bold;
+    }
+
+    label, select, input, button {
+      display: block;
+      width: 100%;
+      font-size: 16px;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background-color: #00695c;
+      color: white;
+      border: none;
+      cursor: pointer;
+      margin-top: 20px;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #004d40;
+    }
+
+    #resultado {
+      margin-top: 25px;
+      font-size: 18px;
+      text-align: center;
+      color: #004d40;
+      font-weight: bold;
+    }
+
+    #map {
+      height: 500px;
+      width: 100%;
+      border-radius: 10px;
+      margin-top: 20px;
+    }
+
+    footer {
+      background-color: #00695c;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      margin-top: 40px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Imagen superior -->
+  <div class="background">
+    <div>
+      <h1>Movilidad Estudiantil hacia UNEMI</h1>
+      <p>Conoce los cantones más representativos de donde provienen nuestros estudiantes y calcula el tiempo estimado de viaje en autobús hacia la Universidad Estatal de Milagro.</p>
+    </div>
+  </div>
+
+  <!-- Franja azul suave -->
+  <div class="blue-section">
+    <!-- Cantones populares -->
+    <div class="section">
+      <h2>📍 Cantones más populares de origen estudiantil</h2>
+      <ul>
+        <li>Guayaquil</li>
+        <li>Durán</li>
+        <li>Pedro Carbo</li>
+        <li>Daule</li>
+        <li>Naranjito</li>
+      </ul>
+
+      <p>
+        Calcular el tiempo de viaje es fundamental para los estudiantes de UNEMI. Les permite planificar mejor sus horarios, evitar retrasos y organizar sus actividades académicas y personales. Además, conocer el tiempo de retorno ayuda a gestionar el descanso, la seguridad y el rendimiento diario. Esta herramienta contribuye a una movilidad más eficiente y consciente.
+      </p>
+    </div>
+
+    <!-- Calculadora + Mapa -->
+    <div class="section">
+      <h2>🚌 Calculadora de tiempo de viaje y mapa</h2>
+      <label for="cantones">Selecciona un cantón:</label>
+      <select id="cantones">
+        <option value="Guayaquil">Guayaquil (48 km)</option>
+        <option value="Durán">Durán (25 km)</option>
+        <option value="Pedro Carbo">Pedro Carbo (108 km)</option>
+        <option value="Daule">Daule (77 km)</option>
+        <option value="Naranjito">Naranjito (55 km)</option>
+      </select>
+
+      <label for="velocidad">Velocidad del bus (km/h):</label>
+      <input type="number" id="velocidad" value="60">
+
+      <button onclick="calcular()">Calcular tiempo y mostrar ruta</button>
+
+      <div id="resultado"></div>
+      <div id="map"></div>
+    </div>
+  </div>
+
+  <footer>
+    <p>📚 Universidad Estatal de Milagro (UNEMI)</p>
+    <p>Proyecto de movilidad estudiantil - Cantones de origen y tiempos de viaje</p>
+    <p>© 2025 UNEMI | Desarrollado para fines académicos</p>
+  </footer>
+
+  <!-- Leaflet.js -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    // Coordenadas de UNEMI
+    const unemi = [-2.1455, -79.5941];
+
+    // Coordenadas aproximadas de los cantones y distancias
+    const cantonesCoords = {
+      "Guayaquil": { coords: [-2.1894, -79.8891], distancia: 48 },
+      "Durán": { coords: [-2.1716, -79.8552], distancia: 25 },
+      "Pedro Carbo": { coords: [-1.8167, -80.2333], distancia: 108 },
+      "Daule": { coords: [-1.8700, -79.9589], distancia: 77 },
+      "Naranjito": { coords: [-2.1667, -79.6167], distancia: 55 }
+    };
+
+    // Crear mapa centrado en UNEMI
+    const map = L.map('map').setView(unemi, 9);
+
+    // Cargar mapa base
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Marcador de UNEMI
+    L.marker(unemi).addTo(map).bindPopup("UNEMI - Universidad Estatal de Milagro");
+
+    let ruta;
+
+    function calcular() {
+      const cantón = document.getElementById("cantones").value;
+      const velocidad = parseFloat(document.getElementById("velocidad").value);
+
+      if (!cantonesCoords[cantón] || isNaN(velocidad) || velocidad <= 0) {
+        document.getElementById("resultado").innerText = "⚠️ Ingresa valores válidos.";
+        return;
+      }
+
+      const distancia = cantonesCoords[cantón].distancia;
+      const tiempoHoras = distancia / velocidad;
+      const tiempoMinutos = tiempoHoras * 60;
+
+      document.getElementById("resultado").innerText =
+        `🕒 Desde ${cantón}: ${tiempoHoras.toFixed(2)} horas (${tiempoMinutos.toFixed(1)} minutos)`;
+
+      const origen = cantonesCoords[cantón].coords;
+
+      if (ruta) {
+        map.removeLayer(ruta);
+      }
+
+      ruta = L.polyline([origen, unemi], {color: 'blue', weight: 4}).addTo(map);
+      L.marker(origen).addTo(map).bindPopup(cantón);
+      map.fitBounds([origen, unemi]);
+    }
+  </script>
+
+</body>
+</html>
